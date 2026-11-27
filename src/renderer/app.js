@@ -779,8 +779,31 @@ async function loadInsights() {
     renderInsights(s)
   })
 }
-function tile(v, l, span = 'span-3') {
-  return `<div class="card tile ${span}"><div class="v">${v}</div><div class="l">${l}</div></div>`
+function tile(v, l, span = 'span-3', go = '') {
+  const attrs = go ? ` clickable" data-go="${go}" tabindex="0" role="button` : ''
+  const hint = go ? '<span class="go-hint">View →</span>' : ''
+  return `<div class="card tile ${span}${attrs}">${hint}<div class="v">${v}</div><div class="l">${l}</div></div>`
+}
+// Clickable Insights tiles: open the attachment list, or jump to a card.
+function tileAction(go) {
+  if (go === 'dups') {
+    $('#cDups')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    return
+  }
+  $('#aq').value = ''
+  $('#aext').value = ''
+  $('#asort').value = go === 'att-size' ? 'size_desc' : 'date_desc'
+  setView('attachments')
+}
+function wireTiles(root) {
+  for (const t of $$('.tile[data-go]', root)) {
+    t.addEventListener('click', () => tileAction(t.dataset.go))
+    t.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return
+      e.preventDefault()
+      tileAction(t.dataset.go)
+    })
+  }
 }
 function renderInsights(s) {
   const t = s.totals
@@ -788,7 +811,7 @@ function renderInsights(s) {
   const root = $('#insights')
   root.innerHTML = [
     tile(fmtN(t.messages), 'items'),
-    tile(fmtN(s.attachments.n), `attachments · ${fmtBytes(s.attachments.bytes)}`),
+    tile(fmtN(s.attachments.n), `attachments · ${fmtBytes(s.attachments.bytes)}`, 'span-3', 'att-list'),
     tile(fmtN(t.senders), 'distinct senders'),
     tile(`<span style="font-size:16px">${range}</span>`, 'date range'),
     `<div class="card span-12 chart" id="cMonth"><button class="link table-toggle" data-table="month">Show table</button><h3>Messages per month</h3><div class="sub">Click a bar to see that month's mail</div><div class="plot"></div></div>`,
@@ -799,6 +822,7 @@ function renderInsights(s) {
     `<div class="card span-12" id="cFolders"><h3>Largest folders</h3><div class="sub">Click to open</div><div class="plot"></div></div>`,
     attachmentInsightsHtml(s.att, s.attachments)
   ].join('')
+  wireTiles(root)
 
   monthChart($('#cMonth .plot'), s.perMonth)
   hbars(
@@ -975,12 +999,12 @@ function hbars(el, rows, onClick) {
 function attachmentInsightsHtml(a, totals) {
   const avg = totals.n ? totals.bytes / totals.n : 0
   const dupTile = a.hashed
-    ? tile(fmtBytes(a.duplicates.dup_bytes), `in ${fmtN(a.duplicates.dup_files)} repeated copies of the same files`)
+    ? tile(fmtBytes(a.duplicates.dup_bytes), `in ${fmtN(a.duplicates.dup_files)} repeated copies of the same files`, 'span-3', a.topDuplicates.length ? 'dups' : '')
     : tile('<span style="font-size:16px">Not checked</span>', '<button class="link" id="btnHashes">Find duplicate attachments</button>')
   return [
     `<h2 class="span-12 section-title">Attachments</h2>`,
-    tile(fmtBytes(totals.bytes), `in ${fmtN(totals.n)} attachments`),
-    tile(fmtBytes(avg), 'average attachment size'),
+    tile(fmtBytes(totals.bytes), `in ${fmtN(totals.n)} attachments`, 'span-3', 'att-list'),
+    tile(fmtBytes(avg), 'average attachment size', 'span-3', 'att-size'),
     dupTile,
     tile(fmtBytes(a.inline.bytes), `in ${fmtN(a.inline.n)} inline images (logos, signatures)`),
     `<div class="card span-12 chart" id="cAttYear"><button class="link table-toggle" data-table="attYear">Show table</button><h3>Attachment storage by year</h3><div class="sub">Total size of attachments received each year</div><div class="plot"></div></div>`,

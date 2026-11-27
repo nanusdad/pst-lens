@@ -932,6 +932,28 @@ pre.headers {
   color: var(--text-2);
   font-size: 12px;
 }
+.tile.clickable {
+  position: relative;
+  cursor: pointer;
+  transition: border-color 0.12s;
+}
+.tile.clickable:hover,
+.tile.clickable:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+.tile .go-hint {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font-size: 11px;
+  color: var(--accent);
+  opacity: 0.7;
+}
+.tile.clickable:hover .go-hint,
+.tile.clickable:focus-visible .go-hint {
+  opacity: 1;
+}
 .chart svg {
   display: block;
   width: 100%;
