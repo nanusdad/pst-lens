@@ -796,7 +796,8 @@ function renderInsights(s) {
     `<div class="card span-6" id="cRcpts"><button class="link table-toggle" data-table="rcpts">Show table</button><h3>Top recipients</h3><div class="sub">Click a name to see mail sent to them</div><div class="plot"></div></div>`,
     `<div class="card span-6" id="cHeat"><h3>When mail arrives</h3><div class="sub">Messages by weekday and hour (local time)</div><div class="plot"></div></div>`,
     `<div class="card span-6" id="cTypes"><button class="link table-toggle" data-table="types">Show table</button><h3>Attachment types</h3><div class="sub">By count. Click a type to list those files</div><div class="plot"></div></div>`,
-    `<div class="card span-12" id="cFolders"><h3>Largest folders</h3><div class="sub">Click to open</div><div class="plot"></div></div>`
+    `<div class="card span-12" id="cFolders"><h3>Largest folders</h3><div class="sub">Click to open</div><div class="plot"></div></div>`,
+    attachmentInsightsHtml(s.att, s.attachments)
   ].join('')
 
   monthChart($('#cMonth .plot'), s.perMonth)
@@ -827,7 +828,12 @@ function renderInsights(s) {
       selectFolder(d.folder)
     }
   )
+  renderAttachmentInsights(s.att)
   const tables = {
+    attYear: [['Year', 'Attachments', 'Size'], s.att.byYear.map((r) => [r.year, fmtN(r.n), fmtBytes(r.bytes)])],
+    attSize: [['Size range', 'Attachments', 'Total size'], s.att.sizeBuckets.map((r) => [r.label, fmtN(r.n), fmtBytes(r.bytes)])],
+    attTypes: [['Type', 'Files', 'Total size'], s.att.typesBySize.map((r) => [`.${r.ext}`, fmtN(r.n), fmtBytes(r.bytes)])],
+    attSenders: [['Sender', 'Files', 'Total size'], s.att.sendersBySize.map((r) => [r.email, fmtN(r.n), fmtBytes(r.bytes)])],
     month: [['Month', 'Messages'], s.perMonth.map((r) => [r.month, fmtN(r.n)])],
     senders: [['Sender', 'Messages'], s.topSenders.map((r) => [r.email, fmtN(r.n)])],
     rcpts: [['Recipient', 'Messages'], s.topRecipients.map((r) => [r.email, fmtN(r.n)])],
@@ -945,21 +951,169 @@ function hbars(el, rows, onClick) {
   el.innerHTML = `<div class="hbars">${rows
     .map(
       (r, i) => `<div class="hl" data-i="${i}" title="${esc(r.title || r.label)}">${esc(r.label)}</div>
-      <div class="ht" data-i="${i}"><div class="hb" style="width:${(r.n / max) * 100}%"></div></div>
-      <div class="hv">${fmtN(r.n)}</div>`
+      <div class="ht" data-i="${i}"><div class="hb ${r.n ? '' : 'zero'}" style="width:${(r.n / max) * 100}%"></div></div>
+      <div class="hv">${r.vt ?? fmtN(r.n)}</div>`
     )
     .join('')}</div>`
-  const click = onClick || ((d) => searchFor(d.q))
+  const click = onClick === false ? null : onClick || ((d) => d.q && searchFor(d.q))
+  if (!click) el.querySelector('.hbars').classList.add('static')
   for (const n of $$('[data-i]', el)) {
     const d = rows[+n.dataset.i]
-    n.addEventListener('click', () => {
-      hideTip()
-      click(d)
-    })
+    if (click)
+      n.addEventListener('click', () => {
+        hideTip()
+        click(d)
+      })
     if (n.classList.contains('ht')) {
-      n.addEventListener('mousemove', (e) => showTip(`<b>${esc(d.title || d.label)}</b><br>${fmtN(d.n)}`, e))
+      n.addEventListener('mousemove', (e) => showTip(`<b>${esc(d.title || d.label)}</b><br>${d.tip ?? fmtN(d.n)}`, e))
       n.addEventListener('mouseleave', hideTip)
     }
+  }
+}
+
+// ---------- attachment insights ----------
+function attachmentInsightsHtml(a, totals) {
+  const avg = totals.n ? totals.bytes / totals.n : 0
+  const dupTile = a.hashed
+    ? tile(fmtBytes(a.duplicates.dup_bytes), `in ${fmtN(a.duplicates.dup_files)} repeated copies of the same files`)
+    : tile('<span style="font-size:16px">Not checked</span>', '<button class="link" id="btnHashes">Find duplicate attachments</button>')
+  return [
+    `<h2 class="span-12 section-title">Attachments</h2>`,
+    tile(fmtBytes(totals.bytes), `in ${fmtN(totals.n)} attachments`),
+    tile(fmtBytes(avg), 'average attachment size'),
+    dupTile,
+    tile(fmtBytes(a.inline.bytes), `in ${fmtN(a.inline.n)} inline images (logos, signatures)`),
+    `<div class="card span-12 chart" id="cAttYear"><button class="link table-toggle" data-table="attYear">Show table</button><h3>Attachment storage by year</h3><div class="sub">Total size of attachments received each year</div><div class="plot"></div></div>`,
+    `<div class="card span-6" id="cAttSize"><button class="link table-toggle" data-table="attSize">Show table</button><h3>Attachments by size</h3><div class="sub">How many files fall in each size range. Hover for their total size</div><div class="plot"></div></div>`,
+    `<div class="card span-6" id="cAttTypes"><button class="link table-toggle" data-table="attTypes">Show table</button><h3>Types by total size</h3><div class="sub">Click a type to list those files</div><div class="plot"></div></div>`,
+    `<div class="card span-12" id="cAttSenders"><button class="link table-toggle" data-table="attSenders">Show table</button><h3>Who sends the most attachment data</h3><div class="sub">Total attachment size per sender. Click to see their mail with attachments</div><div class="plot"></div></div>`,
+    `<div class="card span-6" id="cLargest"><h3>Largest attachments</h3><div class="sub">Click a subject to open the email</div><div class="plot"></div></div>`,
+    `<div class="card span-6" id="cOldest"><h3>Oldest attachments</h3><div class="sub">Earliest files in the mailbox (inline images left out)</div><div class="plot"></div></div>`,
+    a.topDuplicates.length
+      ? `<div class="card span-12" id="cDups"><h3>Most repeated files</h3><div class="sub">The same file received more than once. Space shown is what the extra copies take</div><div class="plot"></div></div>`
+      : ''
+  ].join('')
+}
+
+function renderAttachmentInsights(a) {
+  vbars(
+    $('#cAttYear .plot'),
+    a.byYear.map((r) => ({ label: r.year, value: r.bytes, tip: `<b>${r.year}</b><br>${fmtBytes(r.bytes)} in ${fmtN(r.n)} files` })),
+    fmtBytes
+  )
+  hbars(
+    $('#cAttSize .plot'),
+    a.sizeBuckets.map((b) => ({ label: b.label, n: b.n, tip: `${fmtN(b.n)} files · ${fmtBytes(b.bytes)} total` })),
+    false
+  )
+  hbars(
+    $('#cAttTypes .plot'),
+    a.typesBySize.map((r) => ({ label: `.${r.ext}`, n: r.bytes, vt: fmtBytes(r.bytes), tip: `${fmtBytes(r.bytes)} in ${fmtN(r.n)} files`, ext: r.ext })),
+    (d) => {
+      setView('attachments')
+      $('#aext').value = d.ext === '(none)' ? '' : d.ext
+      $('#asort').value = 'size_desc'
+      loadAttachments(true)
+    }
+  )
+  hbars(
+    $('#cAttSenders .plot'),
+    a.sendersBySize.map((r) => {
+      const email = r.email && r.email.startsWith('/') ? '' : r.email
+      return {
+        label: r.name && r.name !== r.email ? r.name : r.email,
+        title: email || r.name,
+        n: r.bytes,
+        vt: fmtBytes(r.bytes),
+        tip: `${fmtBytes(r.bytes)} in ${fmtN(r.n)} files`,
+        q: `from:"${email || r.name}" has:attachment`
+      }
+    })
+  )
+  fileList($('#cLargest .plot'), a.largest)
+  fileList($('#cOldest .plot'), a.oldest)
+  if ($('#cDups'))
+    $('#cDups .plot').innerHTML = `<table class="data files"><tr><th>File</th><th>Copies</th><th>Size each</th><th>Extra space</th></tr>${a.topDuplicates
+      .map((d) => `<tr><td title="${esc(d.filename)}">${esc(d.filename)}</td><td>${fmtN(d.copies)}</td><td>${fmtBytes(d.size)}</td><td>${fmtBytes(d.wasted)}</td></tr>`)
+      .join('')}</table>`
+  const hb = $('#btnHashes')
+  if (hb)
+    hb.onclick = () =>
+      guard(async () => {
+        hb.disabled = true
+        hb.textContent = 'Checking… this reads every attachment once'
+        await call(api.computeHashes)
+        insightsLoaded = false
+        loadInsights()
+      })
+}
+
+function fileList(el, rows) {
+  if (!rows.length) {
+    el.innerHTML = '<div class="muted">No attachments.</div>'
+    return
+  }
+  el.innerHTML = `<table class="data files"><tr><th>File</th><th>Size</th><th>Date</th><th></th></tr>${rows
+    .map(
+      (r) => `<tr><td title="${esc(r.filename)}"><span class="fname">${esc(r.filename)}</span>
+        <span class="msglink small" data-msg="${r.message_id}" title="${esc(r.subject || '')}">${esc(r.sender_name || r.sender_email || '')} · ${esc(r.subject || '(no subject)')}</span></td>
+        <td>${fmtBytes(r.size)}</td><td>${r.date ? dShort.format(new Date(r.date)) : ''}</td>
+        <td class="acts"><button class="btn small" data-open="${r.id}">Open</button> <button class="btn small" data-save="${r.id}">Save</button></td></tr>`
+    )
+    .join('')}</table>`
+  el.addEventListener('click', (e) => {
+    const o = e.target.closest('[data-open]')
+    if (o) return guard(() => call(api.openAttachment, +o.dataset.open))
+    const sv = e.target.closest('[data-save]')
+    if (sv) return guard(() => call(api.saveAttachment, +sv.dataset.save))
+    const m = e.target.closest('[data-msg]')
+    if (m) {
+      const id = +m.dataset.msg
+      setView('mail')
+      state.selected = id
+      openMessage(id)
+    }
+  })
+}
+
+function vbars(el, items, fmt) {
+  if (!items.length) {
+    el.innerHTML = '<div class="muted">No dated attachments.</div>'
+    return
+  }
+  const W = Math.max(el.clientWidth || 900, 300)
+  const H = 200
+  const pad = { l: 64, r: 8, t: 10, b: 24 }
+  const iw = W - pad.l - pad.r
+  const ih = H - pad.t - pad.b
+  const max = Math.max(...items.map((d) => d.value), 1)
+  const step = niceStep(max)
+  const top = Math.ceil(max / step) * step
+  const bw = iw / items.length
+  const gap = bw > 6 ? 2 : 0
+  const parts = [`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img">`, '<g class="grid">']
+  for (let v = 0; v <= top; v += step) {
+    const y = pad.t + ih - (v / top) * ih
+    parts.push(`<line x1="${pad.l}" x2="${W - pad.r}" y1="${y}" y2="${y}"/><text x="${pad.l - 6}" y="${y + 4}" text-anchor="end">${fmt(v)}</text>`)
+  }
+  parts.push('</g>')
+  const barW = Math.min(bw - gap, 64)
+  const labelEvery = Math.ceil(items.length / Math.max(1, Math.floor(iw / 44)))
+  items.forEach((d, i) => {
+    const x = pad.l + i * bw + (bw - barW) / 2
+    const h = (d.value / top) * ih
+    const y = pad.t + ih - h
+    const r = Math.min(4, barW / 2, h)
+    if (h > 0) parts.push(`<path class="bar" d="M${x},${pad.t + ih} V${y + r} Q${x},${y} ${x + r},${y} H${x + barW - r} Q${x + barW},${y} ${x + barW},${y + r} V${pad.t + ih} Z"/>`)
+    parts.push(`<rect class="hit" data-i="${i}" x="${pad.l + i * bw}" y="${pad.t}" width="${bw}" height="${ih}" fill="transparent"/>`)
+    if (i % labelEvery === 0) parts.push(`<text x="${pad.l + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${esc(d.label)}</text>`)
+  })
+  parts.push('</svg>')
+  el.innerHTML = parts.join('')
+  for (const r of $$('.hit', el)) {
+    const d = items[+r.dataset.i]
+    r.addEventListener('mousemove', (e) => showTip(d.tip, e))
+    r.addEventListener('mouseleave', hideTip)
   }
 }
 

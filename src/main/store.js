@@ -284,6 +284,24 @@ class Store {
     return ids.map((id) => st.get(id)).filter(Boolean).sort((a, b) => (a.date || 0) - (b.date || 0))
   }
 
+  /** Fingerprint every attachment that has none yet (older imports, or attachments left in the PST). */
+  async computeHashes(onProgress = () => {}) {
+    const crypto = require('crypto')
+    const ids = this.db.prepare('SELECT id FROM attachments WHERE sha256 IS NULL').all().map((r) => r.id)
+    const upd = this.db.prepare('UPDATE attachments SET sha256 = ? WHERE id = ?')
+    let done = 0
+    for (const id of ids) {
+      try {
+        upd.run(crypto.createHash('sha256').update(this.attachmentData(id)).digest('hex'), id)
+      } catch {}
+      if (++done % 50 === 0) {
+        onProgress({ done, total: ids.length })
+        await new Promise((r) => setImmediate(r))
+      }
+    }
+    return { done, total: ids.length }
+  }
+
   rememberHash(id, sha) {
     this.db.prepare('UPDATE attachments SET sha256 = ? WHERE id = ?').run(sha, id)
   }
@@ -359,7 +377,70 @@ class Store {
     const types = db
       .prepare(`SELECT extension AS ext, count(*) AS n, sum(size) AS bytes FROM attachments WHERE extension <> '' GROUP BY extension ORDER BY n DESC LIMIT 12`)
       .all()
-    return { totals, attachments: att, perMonth, topSenders, topRecipients, heat, folders, types }
+    return { totals, attachments: att, perMonth, topSenders, topRecipients, heat, folders, types, att: this.attachmentStats() }
+  }
+
+  attachmentStats() {
+    const db = this.db
+    // Skip inline images (logos, signatures) where noted, they swamp counts but not sizes.
+    const byYear = db
+      .prepare(
+        `SELECT strftime('%Y', m.date/1000, 'unixepoch', 'localtime') AS year, count(*) AS n, coalesce(sum(a.size),0) AS bytes
+         FROM attachments a JOIN messages m ON m.id = a.message_id WHERE m.date IS NOT NULL
+         GROUP BY year ORDER BY year`
+      )
+      .all()
+    const buckets = [
+      ['Under 10 KB', 0, 10 * 1024],
+      ['10–100 KB', 10 * 1024, 100 * 1024],
+      ['100 KB–1 MB', 100 * 1024, 1024 * 1024],
+      ['1–10 MB', 1024 * 1024, 10 * 1024 * 1024],
+      ['10–25 MB', 10 * 1024 * 1024, 25 * 1024 * 1024],
+      ['Over 25 MB', 25 * 1024 * 1024, Number.MAX_SAFE_INTEGER]
+    ]
+    const bq = db.prepare('SELECT count(*) AS n, coalesce(sum(size),0) AS bytes FROM attachments WHERE size >= ? AND size < ?')
+    const sizeBuckets = buckets.map(([label, lo, hi]) => ({ label, lo, hi, ...bq.get(lo, hi) }))
+    const typesBySize = db
+      .prepare(
+        `SELECT coalesce(nullif(extension,''),'(none)') AS ext, count(*) AS n, coalesce(sum(size),0) AS bytes
+         FROM attachments GROUP BY ext ORDER BY bytes DESC LIMIT 12`
+      )
+      .all()
+    const sendersBySize = db
+      .prepare(
+        `SELECT coalesce(nullif(m.sender_email,''), m.sender_name) AS email, max(m.sender_name) AS name,
+                count(*) AS n, coalesce(sum(a.size),0) AS bytes
+         FROM attachments a JOIN messages m ON m.id = a.message_id
+         WHERE coalesce(m.sender_email, m.sender_name) IS NOT NULL
+         GROUP BY lower(coalesce(nullif(m.sender_email,''), m.sender_name)) ORDER BY bytes DESC LIMIT 12`
+      )
+      .all()
+    const cols = `a.id, a.message_id, a.filename, a.extension, a.size, m.date, m.subject, m.sender_name, m.sender_email`
+    const largest = db
+      .prepare(`SELECT ${cols} FROM attachments a JOIN messages m ON m.id = a.message_id ORDER BY a.size DESC LIMIT 15`)
+      .all()
+    const oldest = db
+      .prepare(
+        `SELECT ${cols} FROM attachments a JOIN messages m ON m.id = a.message_id
+         WHERE m.date IS NOT NULL AND m.date > 315532800000  -- ignore bogus pre-1980 dates
+         AND NOT (a.content_id IS NOT NULL AND a.mime_type LIKE 'image/%')
+         ORDER BY m.date ASC LIMIT 15`
+      )
+      .all()
+    const hashed = db.prepare('SELECT count(*) AS n FROM attachments WHERE sha256 IS NOT NULL').get().n
+    const dup = hashed ? this.duplicateStats() : null
+    const topDuplicates = hashed
+      ? db
+          .prepare(
+            `SELECT max(filename) AS filename, count(*) AS copies, max(size) AS size, (count(*) - 1) * max(size) AS wasted
+             FROM attachments WHERE sha256 IS NOT NULL GROUP BY sha256 HAVING count(*) > 1 ORDER BY wasted DESC LIMIT 10`
+          )
+          .all()
+      : []
+    const inline = db
+      .prepare(`SELECT count(*) AS n, coalesce(sum(size),0) AS bytes FROM attachments WHERE content_id IS NOT NULL AND mime_type LIKE 'image/%'`)
+      .get()
+    return { byYear, sizeBuckets, typesBySize, sendersBySize, largest, oldest, duplicates: dup, hashed, topDuplicates, inline }
   }
 }
 

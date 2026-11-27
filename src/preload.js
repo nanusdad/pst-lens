@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('api', {
   listMessages: invoke('db-list-messages'),
   getMessage: invoke('db-get-message'),
   stats: invoke('db-stats'),
+  computeHashes: invoke('db-compute-hashes'),
   extensions: invoke('db-extensions'),
   countAttachments: invoke('db-count-attachments'),
   listAttachments: invoke('db-list-attachments'),
