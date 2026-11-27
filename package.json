@@ -1,0 +1,76 @@
+{
+  "name": "pst-explorer",
+  "productName": "PST Explorer",
+  "version": "0.1.0",
+  "description": "Import Outlook PST/OST files into SQLite, then browse, full-text search and extract attachments.",
+  "main": "src/main/main.js",
+  "author": "AJ",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "import": "node scripts/cli-import.js",
+    "test": "node --test test/*.test.js",
+    "dist": "electron-builder",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "iconv-lite": "^0.7.0",
+    "long": "^5.3.2",
+    "pst-extractor": "^1.12.0",
+    "rtf-stream-parser": "^4.0.0"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "org.pst2db.pstexplorer",
+    "productName": "PST Explorer",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/better-sqlite3/**/*"
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "identity": null
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Office"
+    },
+    "npmRebuild": false
+  }
+}

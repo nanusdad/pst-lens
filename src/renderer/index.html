@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: http:; frame-src 'self' about: data:; child-src 'self' about: data:"
+    />
+    <title>PST Explorer</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!-- Welcome -->
+    <div id="welcome" class="screen">
+      <div class="welcome-card">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="40" height="40"><path fill="currentColor" d="M3 5.5A2.5 2.5 0 0 1 5.5 3h13A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-13Zm2 .4v.3l7 4.6 7-4.6v-.3a.9.9 0 0 0-.9-.9H5.9a.9.9 0 0 0-.9.9Zm14 2.7-6.45 4.25a1 1 0 0 1-1.1 0L5 8.6v9.5c0 .5.4.9.9.9h12.2c.5 0 .9-.4.9-.9V8.6Z"/></svg>
+          </div>
+          <div>
+            <h1>PST Explorer</h1>
+            <p class="muted">Browse, search and extract attachments from Outlook data files, entirely on this computer.</p>
+          </div>
+        </div>
+        <div class="welcome-actions">
+          <button id="btnImport" class="btn primary big">Import a PST file…</button>
+          <button id="btnOpenDb" class="btn big">Open an imported database…</button>
+        </div>
+        <div id="recentWrap" class="recent hidden">
+          <h3>Recent</h3>
+          <ul id="recentList"></ul>
+        </div>
+        <p class="fineprint muted">Your mail never leaves this machine. Importing creates a single SQLite file you can keep, back up, or query with any SQLite tool.</p>
+      </div>
+    </div>
+
+    <!-- Import -->
+    <div id="importer" class="screen hidden">
+      <div class="welcome-card">
+        <h2>Import Outlook data file</h2>
+        <div id="importSetup">
+          <div class="field">
+            <label>PST / OST file</label>
+            <div class="filebox" id="pstBox">—</div>
+          </div>
+          <div class="field">
+            <label>Save database as</label>
+            <div class="row">
+              <div class="filebox grow" id="dbBox">—</div>
+              <button class="btn" id="btnChangeDb">Change…</button>
+            </div>
+          </div>
+          <label class="check">
+            <input type="checkbox" id="optStore" checked />
+            <span>
+              <strong>Copy attachments into the database</strong><br />
+              <span class="muted">The database works on its own, even without the PST. Needs roughly the PST's size again in free disk space. Untick to keep the database small; attachments are then read from the PST when you open them.</span>
+            </span>
+          </label>
+          <div id="spaceNote" class="note hidden"></div>
+          <div class="actions">
+            <button class="btn" id="btnImportBack">Back</button>
+            <button class="btn primary" id="btnImportGo">Start import</button>
+          </div>
+        </div>
+        <div id="importRun" class="hidden">
+          <div class="progress-label"><span id="impPhase">Starting…</span><span id="impPct"></span></div>
+          <div class="progress"><div id="impBar"></div></div>
+          <div class="imp-stats">
+            <div><span class="k">Items</span><span id="impItems">–</span></div>
+            <div><span class="k">Attachments</span><span id="impAtts">–</span></div>
+            <div><span class="k">Speed</span><span id="impRate">–</span></div>
+            <div><span class="k">Time left</span><span id="impEta">–</span></div>
+          </div>
+          <div class="muted small" id="impFolder"></div>
+          <div id="impResult" class="note hidden"></div>
+          <div class="actions">
+            <button class="btn" id="btnImportCancel">Stop import</button>
+            <button class="btn primary hidden" id="btnImportOpen">Open mailbox</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main app -->
+    <div id="app" class="screen hidden">
+      <aside class="sidebar">
+        <div class="side-head">
+          <div class="db-name" id="dbName">Mailbox</div>
+          <div class="muted small" id="dbSub"></div>
+        </div>
+        <nav class="nav">
+          <button data-view="mail" class="active">
+            <svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z M4 7l8 6 8-6" /></svg>Mail
+          </button>
+          <button data-view="attachments">
+            <svg viewBox="0 0 24 24"><path d="M16.5 6.5 8.4 14.6a2 2 0 0 0 2.8 2.8l8.1-8.1a4 4 0 0 0-5.6-5.6L5.6 11.8a6 6 0 0 0 8.5 8.5l6.4-6.4" /></svg>Attachments
+          </button>
+          <button data-view="insights">
+            <svg viewBox="0 0 24 24"><path d="M5 20V10 M12 20V4 M19 20v-7" /></svg>Insights
+          </button>
+        </nav>
+        <div class="tree-head">Folders</div>
+        <div class="tree" id="tree"></div>
+        <div class="side-foot">
+          <button class="link" id="btnReveal">Show database file</button>
+          <button class="link" id="btnClose">Close</button>
+        </div>
+      </aside>
+
+      <!-- Mail -->
+      <section class="view" id="view-mail">
+        <div class="toolbar">
+          <div class="search">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
+            <input id="q" type="search" placeholder="Search all mail   (try: from:alice invoice has:attachment after:2020-01-01)" autocomplete="off" spellcheck="false" />
+            <button class="help-btn" id="btnHelp" title="Search tips">?</button>
+          </div>
+          <label class="scope"><input type="checkbox" id="scopeFolder" /> This folder only</label>
+          <select id="sort">
+            <option value="date_desc">Newest first</option>
+            <option value="date_asc">Oldest first</option>
+            <option value="relevance">Best match</option>
+            <option value="sender">Sender</option>
+            <option value="subject">Subject</option>
+            <option value="size">Largest</option>
+          </select>
+        </div>
+        <div id="helpPop" class="help-pop hidden">
+          <table>
+            <tr><td><code>budget report</code></td><td>both words, anywhere (prefix match)</td></tr>
+            <tr><td><code>"quarterly budget"</code></td><td>exact phrase</td></tr>
+            <tr><td><code>gas OR power</code></td><td>either word</td></tr>
+            <tr><td><code>-newsletter</code></td><td>exclude a word</td></tr>
+            <tr><td><code>from:alice</code> <code>to:bob</code></td><td>sender / recipients</td></tr>
+            <tr><td><code>subject:invoice</code> <code>body:refund</code></td><td>search one field</td></tr>
+            <tr><td><code>attachment:contract</code></td><td>attachment names and attached emails</td></tr>
+            <tr><td><code>has:attachment</code> <code>ext:pdf</code></td><td>with attachments / of a type</td></tr>
+            <tr><td><code>after:2021-01-01</code> <code>before:2021-07-01</code> <code>on:2021-03-15</code></td><td>date range</td></tr>
+          </table>
+        </div>
+        <div class="split">
+          <div class="list-pane">
+            <div class="list-head"><span id="listTitle">All mail</span><span class="muted" id="listCount"></span></div>
+            <div class="list" id="list" tabindex="0"><div class="list-inner" id="listInner"></div></div>
+          </div>
+          <div class="reader" id="reader">
+            <div class="empty">Select a message to read it</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Attachments -->
+      <section class="view hidden" id="view-attachments">
+        <div class="toolbar">
+          <div class="search">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
+            <input id="aq" type="search" placeholder="Filter by file name" autocomplete="off" spellcheck="false" />
+          </div>
+          <select id="aext"><option value="">All types</option></select>
+          <select id="asort">
+            <option value="date_desc">Newest first</option>
+            <option value="date_asc">Oldest first</option>
+            <option value="size_desc">Largest first</option>
+            <option value="name">Name</option>
+          </select>
+        </div>
+        <div class="att-bar">
+          <span id="attCount" class="muted"></span>
+          <span class="grow"></span>
+          <label class="muted small">Organize
+            <select id="alayout">
+              <option value="date+sender">by year/month and by sender</option>
+              <option value="date">by year/month</option>
+              <option value="sender">by sender</option>
+              <option value="flat">all in one folder</option>
+            </select>
+          </label>
+          <label class="muted small" title="Identical files (same content) are saved once. Other places they appear get a link that uses no extra disk space."><input type="checkbox" id="adedupe" checked /> Save identical files once</label>
+          <label class="muted small" title="Logos and signature pictures shown inside the email body"><input type="checkbox" id="askipinline" checked /> Skip inline images</label>
+          <button class="btn" id="btnSaveSel" disabled>Save selected</button>
+          <button class="btn primary" id="btnSaveAll">Save all shown…</button>
+        </div>
+        <div id="exportNote" class="note hidden"></div>
+        <div class="att-table-wrap" id="attWrap">
+          <table class="att-table">
+            <thead>
+              <tr>
+                <th class="c-chk"><input type="checkbox" id="attAll" /></th>
+                <th>Name</th>
+                <th class="c-size">Size</th>
+                <th>From</th>
+                <th>Message</th>
+                <th class="c-date">Date</th>
+                <th class="c-act"></th>
+              </tr>
+            </thead>
+            <tbody id="attBody"></tbody>
+          </table>
+          <div class="more"><button class="btn hidden" id="btnAttMore">Load more</button></div>
+        </div>
+      </section>
+
+      <!-- Insights -->
+      <section class="view hidden" id="view-insights">
+        <div class="insights viz-root" id="insights"></div>
+      </section>
+    </div>
+
+    <div id="tooltip" class="tooltip hidden" role="tooltip"></div>
+    <div id="toast" class="toast hidden"></div>
+    <script src="app.js"></script>
+  </body>
+</html>
