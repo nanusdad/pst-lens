@@ -1,42 +1,99 @@
-# PST Explorer (pst2db)
+# PST Lens
 
-A desktop app that imports an Outlook `.pst` / `.ost` file into a single SQLite database, then lets you browse it like a mail client, full-text search everything, and extract attachments. Everything runs locally; nothing is uploaded.
+Open an Outlook `.pst` archive on your own computer, then browse it like a mail client, search all of it, see where the space goes, and export the attachments in an organized way.
+
+> **Important**
+> PST Lens works on **archived Outlook data files** (`.pst` exports and archives), not on a live mailbox or inbox. It never connects to a mail server. It reads the file you choose and never modifies it. It is built and tested for PST files; OST support is experimental.
 
 ## Features
 
-- **Import** any size PST/OST. Messages are streamed one at a time in a background process, with a progress bar, speed, time remaining and a Stop button (a stopped import keeps everything read so far).
-- **Browse** the folder tree, a fast virtualized message list (handles 100k+ items), and a reading pane that renders HTML mail safely (scripts blocked, remote images blocked until you click *Load images*, inline `cid:` images shown).
-- **Search** with SQLite FTS5 across subject, sender, recipients, body, attachment names and the text of attached emails. Syntax:
-  - `budget report` both words (prefix match) · `"exact phrase"` · `gas OR power` · `-newsletter`
-  - `from:alice` `to:bob` `subject:invoice` `body:refund` `attachment:contract`
-  - `has:attachment` `ext:pdf` `after:2021-01-01` `before:2021-07-01` `on:2021-03-15`
-- **Attachments** view: filter by name or type, sort by size/date, open, save one, save selected, or save every matching attachment into a folder.
-  - **Organize** by year/month, by sender, or both at once (`By date/2021/03-Mar/…` and `By sender/alice@x.com/…`). Files are named `YYYY-MM-DD original name`.
-  - **Save identical files once:** every attachment gets a SHA-256 fingerprint. A file is written to disk once; the other places it belongs (for example each sender who sent it) get a hard link, which uses no extra space. Drives that can't hold links (FAT/exFAT) get no extra entries instead of copies.
-  - **Skip inline images** (logos, signature pictures) by default.
-  - Exporting again into the same folder only adds what's new. `attachments-index.csv` lists every attachment with its date, sender, subject, where it was saved and its fingerprint.
-- **Insights**: messages per month, top senders and recipients, a weekday × hour heatmap, attachment types and largest folders. Everything is clickable and jumps to the matching mail.
-- **Save as .eml** for any message (with its attachments).
-- Option to **copy attachments into the database** (self-contained, about the PST's size again) or leave them in the PST and read them on demand (much smaller database).
+### Import
+- Imports PST files of several gigabytes. Messages are read one at a time in a background process, so the window stays responsive.
+- Shows progress, speed and time remaining while it runs. **Stop** ends the import early and keeps everything read so far.
+- Everything goes into one SQLite database file per PST, which you can keep, back up or query with any SQLite tool.
+- Optionally **copies attachments into the database**, so it works without the PST. That needs roughly the PST's size again in disk space. Leave it off to keep the database small; attachments are then read from the PST when you open them.
 
-## Run from source
+### Browse
+- Folder tree, a virtualized message list that stays fast with very large folders, and a reading pane.
+- HTML mail is shown safely: scripts are blocked, remote images stay blocked until you click **Load images**, and inline (`cid:`) images are shown.
+- **Save as .eml** for any message, including its attachments.
 
-Requires Node.js 22+.
+### Search
+Full-text search (SQLite FTS5) across subject, sender, recipients, body, attachment names and the text of attached emails.
+
+| Type this | To find |
+|---|---|
+| `budget report` | both words (each matches as a prefix) |
+| `"exact phrase"` | the exact phrase |
+| `gas OR power` | either word |
+| `-newsletter` | leave out messages with this word |
+| `from:alice` `to:bob` | sender, recipient |
+| `subject:invoice` `body:refund` `attachment:contract` | a word in one field |
+| `has:attachment` `ext:pdf` | messages with attachments, or with a file type |
+| `after:2021-01-01` `before:2021-07-01` `on:2021-03-15` | dates |
+
+### Attachments
+- A list of every attachment with name, type, size, sender, email and date. Filter by name or type, sort by date, size or name, open a file, or save one, the selected ones, or every matching attachment.
+- **Organized export:** save by year/month, by sender, both at once, or all in one folder:
+  ```
+  By date/2021/03-Mar/2021-03-14 Quarterly report.pdf
+  By sender/alice@example.com/2021-03-14 Quarterly report.pdf
+  ```
+- **Identical files are stored once.** Each attachment gets a SHA-256 fingerprint. A file is written to disk once, and the other places it belongs (for example each sender who sent it) get a hard link that takes no extra space. Drives that can't hold hard links (FAT/exFAT) get no extra entries instead of extra copies.
+- **Inline images** such as logos and signature pictures are skipped by default.
+- Exporting again into the same folder only adds new files. `attachments-index.csv` lists every attachment with its date, sender, subject, saved location and fingerprint.
+
+### Insights
+- Messages per month, top senders and recipients, a weekday × hour heatmap, largest folders and attachment types. Charts are clickable and jump to the matching mail.
+- An **Attachments** section: storage by year, files by size range, types by total size, senders by total attachment size, the largest and oldest attachments, and duplicate files. **Find duplicate attachments** fingerprints every file and shows how much space repeated copies take.
+- The summary cards are clickable and open the attachment list. Most charts can also be shown as a table.
+
+### Private by design
+Everything runs on your computer. PST Lens makes no network connections of its own, and remote images in mail stay blocked unless you load them.
+
+## Download and install
+
+Download from the [Releases](https://github.com/nanusdad/pst2db/releases) page:
+
+| System | File |
+|---|---|
+| Mac with Apple Silicon | `PST Lens-<version>-arm64.dmg` |
+| Mac with Intel | `PST Lens-<version>.dmg` |
+| Windows, installer | `PST Lens Setup <version>.exe` |
+| Windows, portable (no install) | `PST Lens <version>.exe` |
+
+The builds are not code-signed yet, so the first launch shows a warning:
+
+- **macOS:** open the .dmg and drag PST Lens to Applications. The first time, right-click (or Control-click) PST Lens in Applications and choose **Open**, then **Open** again. If macOS still refuses, go to **System Settings → Privacy & Security** and click **Open Anyway**.
+- **Windows:** if SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**.
+
+## How to use it
+
+1. Click **Import a PST file…** and choose the file.
+2. Choose where to save the database, and whether to copy attachments into it, then click **Start import**.
+3. When it finishes, click **Open mailbox**. Pick a folder on the left, or type in the search box.
+4. Open **Attachments** to filter and save files. Choose a layout under **Organize** to export organized by date and/or sender.
+5. Open **Insights** for the charts. Click any bar, name or card to jump to the matching mail or files.
+6. Later, use **Open an imported database…** to open a database again without importing.
+
+## Build from source
+
+Requires Node.js 22 or newer.
 
 ```bash
 npm install
 npm start
 ```
 
-## Build an installer
+Installers:
 
 ```bash
-npm run dist:mac     # .dmg for Apple Silicon and Intel (run on a Mac)
-npm run dist:win     # .exe installer (run on Windows)
-npm run dist:linux   # AppImage + .deb
+npm run dist:mac     # .dmg for Apple Silicon and Intel
+npm run dist:win     # Windows installer and portable .exe
+npm run dist:linux   # AppImage and .deb (configured, not yet tested)
 ```
 
-Output goes to `dist/`. Builds are unsigned; on macOS a locally built app opens normally. If you copy the .dmg to another Mac, right-click the app and choose **Open** the first time.
+The Mac and Windows builds have been made on macOS. Output goes to `dist/`.
 
 ## Command-line import
 
@@ -48,24 +105,47 @@ npm run import -- /path/to/mail.pst /path/to/mail.sqlite [--no-attachments]
 
 | Table | Contents |
 |---|---|
-| `folders` | folder tree (`parent_id`, `path`) |
-| `messages` | one row per item: subject, sender, recipients display, dates (unix ms), flags, snippet |
-| `message_bodies` | plain text, HTML and transport headers |
-| `recipients` | To/Cc/Bcc (type 1/2/3), name, email |
-| `attachments` | file name, extension, MIME type, size, content-id |
-| `attachment_data` | attachment bytes (when copied in) |
-| `messages_fts` | FTS5 index (rowid = `messages.id`) |
 | `meta` | import details: source PST, counts, status |
+| `folders` | folder tree (`parent_id`, `path`, item counts) |
+| `messages` | one row per item: subject, sender, display recipients, dates (Unix ms), flags, snippet |
+| `message_bodies` | plain text, HTML and transport headers |
+| `recipients` | To/Cc/Bcc (`type` 1/2/3), name, email |
+| `attachments` | file name, extension, MIME type, size, content ID, SHA-256 fingerprint |
+| `attachment_data` | attachment bytes, when copied in |
+| `messages_fts` | FTS5 index (`rowid` = `messages.id`) |
 
-Example: `SELECT subject FROM messages_fts JOIN messages m ON m.id = messages_fts.rowid WHERE messages_fts MATCH 'invoice' ORDER BY m.date DESC;`
+Example: the newest messages that mention "invoice":
+
+```sql
+SELECT m.date, m.sender_email, m.subject
+FROM messages_fts
+JOIN messages m ON m.id = messages_fts.rowid
+WHERE messages_fts MATCH 'invoice'
+ORDER BY m.date DESC
+LIMIT 20;
+```
 
 ## Tests
 
 ```bash
-npm test                                  # query-parser tests
-PST_TEST_FILE=/path/to/small.pst npm test # plus an end-to-end import
+npm test                                   # search parser and attachment export tests
+PST_TEST_FILE=/path/to/small.pst npm test  # plus an end-to-end import of your file
 ```
 
-## Stack
+## Tech stack
 
-Electron 45 · [pst-extractor](https://www.npmjs.com/package/pst-extractor) (pure-JS PST reader) · [better-sqlite3](https://www.npmjs.com/package/better-sqlite3) with FTS5 · rtf-stream-parser (RTF-only bodies) · electron-builder. No UI framework.
+Electron · [pst-extractor](https://www.npmjs.com/package/pst-extractor) (pure-JavaScript PST reader) · [better-sqlite3](https://www.npmjs.com/package/better-sqlite3) with FTS5 · [rtf-stream-parser](https://www.npmjs.com/package/rtf-stream-parser) for RTF-only bodies · [iconv-lite](https://www.npmjs.com/package/iconv-lite) · electron-builder. No UI framework.
+
+## Privacy
+
+- PST Lens reads your PST and writes a database and any exported files only to places you choose.
+- It sends no telemetry, has no accounts, and does not upload anything.
+- The database contains your mail. Treat it with the same care as the PST.
+
+## Trademarks
+
+Microsoft Outlook is a trademark of Microsoft Corporation. PST Lens is not affiliated with or endorsed by Microsoft.
+
+## License
+
+[MIT](LICENSE)

@@ -27,7 +27,7 @@ test('parseQuery: quotes inside input cannot break FTS syntax', () => {
 // Set PST_TEST_FILE to a .pst to run the end-to-end test.
 const pst = process.env.PST_TEST_FILE
 test('import a PST and query it', { skip: !pst && 'PST_TEST_FILE not set' }, async () => {
-  const db = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pst2db-test-')), 'out.sqlite')
+  const db = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pstlens-test-')), 'out.sqlite')
   const r = await importPst({ pstPath: pst, dbPath: db, storeAttachments: true })
   assert.ok(r.messages > 0)
   const s = new Store(db)

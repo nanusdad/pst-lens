@@ -34,7 +34,7 @@ function createWindow() {
     height: 900,
     minWidth: 960,
     minHeight: 600,
-    title: 'PST Explorer',
+    title: 'PST Lens',
     backgroundColor: '#f6f7f9',
     show: false,
     webPreferences: {
@@ -213,13 +213,13 @@ handle('db-open', (p) => {
   store = new Store(p)
   const meta = store.meta()
   addRecent({ path: p, pst: meta.pst_path, name: meta.pst_name || path.basename(p) })
-  if (win) win.setTitle(`PST Explorer — ${meta.pst_name || path.basename(p)}`)
+  if (win) win.setTitle(`PST Lens — ${meta.pst_name || path.basename(p)}`)
   return meta
 })
 handle('db-close', () => {
   if (store) store.close()
   store = null
-  if (win) win.setTitle('PST Explorer')
+  if (win) win.setTitle('PST Lens')
   return true
 })
 handle('db-meta', () => needStore().meta())
@@ -256,7 +256,7 @@ handle('att-open', async (id) => {
   if (DANGEROUS.has((info.extension || '').toLowerCase())) {
     throw new Error(`For safety, .${info.extension} files can't be opened directly. Use Save instead.`)
   }
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pst2db-'))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pstlens-'))
   const p = path.join(dir, info.filename)
   fs.writeFileSync(p, s.attachmentData(id))
   const err = await shell.openPath(p)

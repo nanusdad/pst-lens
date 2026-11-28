@@ -1,8 +1,8 @@
 {
-  "name": "pst-explorer",
-  "productName": "PST Explorer",
+  "name": "pst-lens",
+  "productName": "PST Lens",
   "version": "0.1.0",
-  "description": "Import Outlook PST/OST files into SQLite, then browse, full-text search and extract attachments.",
+  "description": "Import PST mail archives into SQLite, then browse, full-text search and export attachments. Runs entirely on your computer.",
   "main": "src/main/main.js",
   "author": "AJ",
   "license": "MIT",
@@ -28,8 +28,8 @@
     "electron-builder": "^26.18.0"
   },
   "build": {
-    "appId": "org.pst2db.pstexplorer",
-    "productName": "PST Explorer",
+    "appId": "io.github.nanusdad.pstlens",
+    "productName": "PST Lens",
     "files": [
       "src/**/*",
       "package.json"
