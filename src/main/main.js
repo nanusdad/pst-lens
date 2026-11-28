@@ -1,11 +1,13 @@
 'use strict'
 
-const { app, BrowserWindow, ipcMain, dialog, shell, utilityProcess, Menu } = require('electron')
+const { app, BrowserWindow, ipcMain, dialog, shell, utilityProcess, Menu, nativeTheme } = require('electron')
 const path = require('path')
 const fs = require('fs')
 const os = require('os')
 const { Store } = require('./store')
 const { exportAttachments } = require('./exporter')
+const I18N = require('../renderer/i18n.js')
+const t = I18N.t
 
 let win = null
 let store = null
@@ -27,6 +29,45 @@ function addRecent(entry) {
   fs.writeFileSync(recentFile(), JSON.stringify(list.slice(0, 12), null, 2))
 }
 
+// ---------- settings ----------
+const THEMES = ['system', 'light', 'dark']
+const settingsFile = () => path.join(app.getPath('userData'), 'settings.json')
+let settings = null
+function defaultSettings() {
+  const loc = (app.getLocale() || 'en').toLowerCase()
+  return { theme: 'system', language: loc.startsWith('fr') ? 'fr' : loc.startsWith('es') ? 'es' : 'en' }
+}
+function cleanSettings(s) {
+  const d = defaultSettings()
+  return {
+    theme: THEMES.includes(s && s.theme) ? s.theme : d.theme,
+    language: I18N.LANGS.includes(s && s.language) ? s.language : d.language
+  }
+}
+function loadSettings() {
+  let raw = null
+  try {
+    raw = JSON.parse(fs.readFileSync(settingsFile(), 'utf8'))
+  } catch {}
+  settings = cleanSettings(raw)
+  applySettings()
+}
+function applySettings() {
+  nativeTheme.themeSource = settings.theme
+  I18N.setLanguage(settings.language, app.getLocale())
+}
+function saveSettings(patch) {
+  const next = cleanSettings({ ...settings, ...(patch || {}) })
+  const langChanged = next.language !== settings.language
+  settings = next
+  fs.mkdirSync(path.dirname(settingsFile()), { recursive: true })
+  fs.writeFileSync(settingsFile(), JSON.stringify(settings, null, 2))
+  applySettings()
+  if (langChanged) buildMenu()
+  if (win) win.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#141414' : '#f6f7f9')
+  return settings
+}
+
 // ---------- window ----------
 function createWindow() {
   win = new BrowserWindow({
@@ -35,7 +76,7 @@ function createWindow() {
     minWidth: 960,
     minHeight: 600,
     title: 'PST Lens',
-    backgroundColor: '#f6f7f9',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#141414' : '#f6f7f9',
     show: false,
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload.js'),
@@ -72,13 +113,35 @@ function createWindow() {
 
 function buildMenu() {
   const isMac = process.platform === 'darwin'
+  const send = (cmd) => () => win && win.webContents.send('menu', cmd)
+  const settingsItem = { label: t('menu.settings'), accelerator: 'CmdOrCtrl+,', click: send('settings') }
   const template = [
-    ...(isMac ? [{ role: 'appMenu' }] : []),
+    ...(isMac
+      ? [
+          {
+            role: 'appMenu',
+            submenu: [
+              { role: 'about' },
+              { type: 'separator' },
+              settingsItem,
+              { type: 'separator' },
+              { role: 'services' },
+              { type: 'separator' },
+              { role: 'hide' },
+              { role: 'hideOthers' },
+              { role: 'unhide' },
+              { type: 'separator' },
+              { role: 'quit' }
+            ]
+          }
+        ]
+      : []),
     {
-      label: 'File',
+      label: t('menu.file'),
       submenu: [
-        { label: 'Import PST…', accelerator: 'CmdOrCtrl+I', click: () => win && win.webContents.send('menu', 'import') },
-        { label: 'Open Database…', accelerator: 'CmdOrCtrl+O', click: () => win && win.webContents.send('menu', 'open') },
+        { label: t('menu.import'), accelerator: 'CmdOrCtrl+I', click: send('import') },
+        { label: t('menu.open'), accelerator: 'CmdOrCtrl+O', click: send('open') },
+        ...(isMac ? [] : [{ type: 'separator' }, settingsItem]),
         { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' }
       ]
@@ -91,6 +154,7 @@ function buildMenu() {
 }
 
 app.whenReady().then(() => {
+  loadSettings()
   buildMenu()
   createWindow()
   app.on('activate', () => {
@@ -113,7 +177,7 @@ function handle(channel, fn) {
   })
 }
 function needStore() {
-  if (!store) throw new Error('No database is open')
+  if (!store) throw new Error(t('err.noDb'))
   return store
 }
 const DANGEROUS = new Set(
@@ -123,11 +187,11 @@ const DANGEROUS = new Set(
 // ---------- dialogs ----------
 handle('pick-pst', async () => {
   const r = await dialog.showOpenDialog(win, {
-    title: 'Choose an Outlook data file',
+    title: t('dlg.pickPst'),
     properties: ['openFile'],
     filters: [
-      { name: 'Outlook data files', extensions: ['pst', 'ost', 'PST', 'OST'] },
-      { name: 'All files', extensions: ['*'] }
+      { name: t('dlg.pstFilter'), extensions: ['pst', 'ost', 'PST', 'OST'] },
+      { name: t('dlg.allFiles'), extensions: ['*'] }
     ]
   })
   if (r.canceled || !r.filePaths[0]) return null
@@ -144,9 +208,9 @@ handle('pick-pst', async () => {
 
 handle('pick-db-save', async (defaultPath) => {
   const r = await dialog.showSaveDialog(win, {
-    title: 'Save the database as',
+    title: t('dlg.saveDb'),
     defaultPath,
-    filters: [{ name: 'SQLite database', extensions: ['sqlite'] }]
+    filters: [{ name: t('dlg.sqlite'), extensions: ['sqlite'] }]
   })
   if (r.canceled || !r.filePath) return null
   let free = null
@@ -159,14 +223,20 @@ handle('pick-db-save', async (defaultPath) => {
 
 handle('pick-db-open', async () => {
   const r = await dialog.showOpenDialog(win, {
-    title: 'Open a PST Lens database',
+    title: t('dlg.openDb'),
     properties: ['openFile'],
-    filters: [{ name: 'SQLite database', extensions: ['sqlite', 'db', 'sqlite3'] }]
+    filters: [{ name: t('dlg.sqlite'), extensions: ['sqlite', 'db', 'sqlite3'] }]
   })
   return r.canceled ? null : r.filePaths[0]
 })
 
 handle('recent', () => readRecent())
+handle('settings-get', () => settings)
+handle('settings-set', (patch) => saveSettings(patch))
+// Read synchronously by the preload script so the first paint already has the right theme and language.
+ipcMain.on('settings-get-sync', (e) => {
+  e.returnValue = { ...settings, locale: app.getLocale() }
+})
 handle('forget-recent', (p) => {
   const list = readRecent().filter((r) => r.path !== p)
   fs.writeFileSync(recentFile(), JSON.stringify(list, null, 2))
@@ -175,7 +245,7 @@ handle('forget-recent', (p) => {
 
 // ---------- import ----------
 handle('import-start', async (options) => {
-  if (importProc) throw new Error('An import is already running')
+  if (importProc) throw new Error(t('err.importRunning'))
   if (store && store.dbPath === options.dbPath) {
     store.close()
     store = null
@@ -241,7 +311,7 @@ handle('reveal-db', () => {
 handle('att-save', async (id) => {
   const s = needStore()
   const info = s.attachmentInfo(id)
-  if (!info) throw new Error('Attachment not found')
+  if (!info) throw new Error(t('err.attNotFound'))
   const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('downloads'), info.filename) })
   if (r.canceled || !r.filePath) return null
   fs.writeFileSync(r.filePath, s.attachmentData(id))
@@ -252,9 +322,9 @@ handle('att-save', async (id) => {
 handle('att-open', async (id) => {
   const s = needStore()
   const info = s.attachmentInfo(id)
-  if (!info) throw new Error('Attachment not found')
+  if (!info) throw new Error(t('err.attNotFound'))
   if (DANGEROUS.has((info.extension || '').toLowerCase())) {
-    throw new Error(`For safety, .${info.extension} files can't be opened directly. Use Save instead.`)
+    throw new Error(t('err.unsafe', { ext: info.extension }))
   }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pstlens-'))
   const p = path.join(dir, info.filename)
@@ -272,7 +342,7 @@ handle('att-export', async (filter) => {
     return true
   }
   const r = await dialog.showOpenDialog(win, {
-    title: 'Choose a folder to save the attachments into',
+    title: t('dlg.exportDir'),
     properties: ['openDirectory', 'createDirectory']
   })
   if (r.canceled || !r.filePaths[0]) return null
@@ -337,7 +407,7 @@ function emlFromRecord(m) {
 handle('msg-export', async (id) => {
   const s = needStore()
   const m = s.getMessage(id)
-  if (!m) throw new Error('Message not found')
+  if (!m) throw new Error(t('err.msgNotFound'))
   m.body_html_raw = s.db.prepare('SELECT body_html FROM message_bodies WHERE message_id = ?').get(id)?.body_html
   const name = `${(m.subject || 'message').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 100)}.eml`
   const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('downloads'), name) })

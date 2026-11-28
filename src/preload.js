@@ -40,5 +40,9 @@ contextBridge.exposeInMainWorld('api', {
   exportMessage: invoke('msg-export'),
   revealDb: invoke('reveal-db'),
   onMenu: (cb) => ipcRenderer.on('menu', (_e, cmd) => cb(cmd)),
+  getSettings: invoke('settings-get'),
+  setSettings: invoke('settings-set'),
+  // Settings at startup, read synchronously so the first paint uses the saved theme and language.
+  initialSettings: ipcRenderer.sendSync('settings-get-sync'),
   platform: process.platform
 })

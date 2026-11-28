@@ -26,7 +26,7 @@ async function importPst(opts) {
   const started = Date.now()
   const pstSize = fs.statSync(pstPath).size
 
-  onProgress({ phase: 'opening', message: 'Opening PST file…' })
+  onProgress({ phase: 'opening', step: 'opening', message: 'Opening PST file…' })
   await tick()
   const pst = P.openPst(pstPath)
 
@@ -55,7 +55,7 @@ async function importPst(opts) {
   })
 
   // ---- pass 1: folder tree and item counts (cheap) ----
-  onProgress({ phase: 'scanning', message: 'Reading folder structure…' })
+  onProgress({ phase: 'scanning', step: 'structure', message: 'Reading folder structure…' })
   await tick()
   const insFolder = db.prepare(
     'INSERT INTO folders(id, parent_id, name, path, depth, container_class, item_count, unread_count) VALUES (?,?,?,?,?,?,?,?)'
@@ -78,7 +78,7 @@ async function importPst(opts) {
     }
   }
   db.transaction(() => walk(root, null, '', 0))()
-  onProgress({ phase: 'scanning', message: `Found ${folders.length} folders and ${totalItems.toLocaleString()} items`, total: totalItems, folders: folders.length })
+  onProgress({ phase: 'scanning', step: 'found', message: `Found ${folders.length} folders and ${totalItems.toLocaleString()} items`, total: totalItems, folders: folders.length })
 
   // ---- pass 2: messages ----
   const insMsg = db.prepare(`INSERT INTO messages(
@@ -258,10 +258,10 @@ async function importPst(opts) {
   pending = []
 
   // ---- finalize ----
-  onProgress({ phase: 'indexing', message: 'Building indexes…', done, total: totalItems })
+  onProgress({ phase: 'indexing', step: 'indexes', message: 'Building indexes…', done, total: totalItems })
   await tick()
   db.exec(INDEX_SQL)
-  onProgress({ phase: 'indexing', message: 'Optimizing search index…', done, total: totalItems })
+  onProgress({ phase: 'indexing', step: 'optimize', message: 'Optimizing search index…', done, total: totalItems })
   await tick()
   db.exec("INSERT INTO messages_fts(messages_fts) VALUES('optimize')")
   db.exec('ANALYZE')

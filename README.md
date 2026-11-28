@@ -48,6 +48,11 @@ Full-text search (SQLite FTS5) across subject, sender, recipients, body, attachm
 - An **Attachments** section: storage by year, files by size range, types by total size, senders by total attachment size, the largest and oldest attachments, and duplicate files. **Find duplicate attachments** fingerprints every file and shows how much space repeated copies take.
 - The summary cards are clickable and open the attachment list. Most charts can also be shown as a table.
 
+### Settings
+- **Appearance:** System, Light or Dark. System follows your computer's setting.
+- **Language:** English, Français or Español. The whole interface switches immediately, including dates, numbers and file sizes, without restarting. The first time it starts, PST Lens picks French or Spanish if your computer uses one of them, otherwise English.
+- Open Settings with the gear button (on the start screen and at the bottom of the sidebar), or with **Cmd+,** on a Mac and **Ctrl+,** on Windows.
+
 ### Private by design
 Everything runs on your computer. PST Lens makes no network connections of its own, and remote images in mail stay blocked unless you load them.
 

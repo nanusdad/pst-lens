@@ -12,6 +12,9 @@
   <body>
     <!-- Welcome -->
     <div id="welcome" class="screen">
+      <button class="btn icon-btn welcome-settings" id="btnSettingsWelcome" data-i18n-title="settings.button" data-i18n-aria="settings.button" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></svg>
+      </button>
       <div class="welcome-card">
         <div class="brand">
           <div class="logo" aria-hidden="true">
@@ -19,64 +22,65 @@
           </div>
           <div>
             <h1>PST Lens</h1>
-            <p class="muted">Browse, search and extract attachments from Outlook data files, entirely on this computer.</p>
+            <p class="muted" data-i18n="welcome.tagline">Browse, search and extract attachments from Outlook data files, entirely on this computer.</p>
           </div>
         </div>
         <div class="welcome-actions">
-          <button id="btnImport" class="btn primary big">Import a PST file…</button>
-          <button id="btnOpenDb" class="btn big">Open an imported database…</button>
+          <button id="btnImport" class="btn primary big" data-i18n="welcome.import">Import a PST file…</button>
+          <button id="btnOpenDb" class="btn big" data-i18n="welcome.open">Open an imported database…</button>
         </div>
         <div id="recentWrap" class="recent hidden">
-          <h3>Recent</h3>
+          <h3 data-i18n="welcome.recent">Recent</h3>
           <ul id="recentList"></ul>
         </div>
-        <p class="fineprint muted">Your mail never leaves this machine. Importing creates a single SQLite file you can keep, back up, or query with any SQLite tool.</p>
+        <p class="fineprint muted" data-i18n="welcome.fineprint">Your mail never leaves this machine. Importing creates a single SQLite file you can keep, back up, or query with any SQLite tool.</p>
       </div>
     </div>
 
     <!-- Import -->
     <div id="importer" class="screen hidden">
       <div class="welcome-card">
-        <h2>Import Outlook data file</h2>
+        <h2 data-i18n="import.title">Import Outlook data file</h2>
         <div id="importSetup">
           <div class="field">
-            <label>PST / OST file</label>
+            <label data-i18n="import.pstFile">PST / OST file</label>
             <div class="filebox" id="pstBox">—</div>
           </div>
           <div class="field">
-            <label>Save database as</label>
+            <label data-i18n="import.saveAs">Save database as</label>
             <div class="row">
               <div class="filebox grow" id="dbBox">—</div>
-              <button class="btn" id="btnChangeDb">Change…</button>
+              <button class="btn" id="btnChangeDb" data-i18n="import.change">Change…</button>
             </div>
           </div>
           <label class="check">
             <input type="checkbox" id="optStore" checked />
             <span>
-              <strong>Copy attachments into the database</strong><br />
-              <span class="muted">The database works on its own, even without the PST. Needs roughly the PST's size again in free disk space. Untick to keep the database small; attachments are then read from the PST when you open them.</span>
+              <strong data-i18n="import.copyAtt">Copy attachments into the database</strong><br />
+              <span class="muted" data-i18n="import.copyAttHelp">The database works on its own, even without the PST. Needs roughly the PST's size again in free disk space. Untick to keep the database small; attachments are then read from the PST when you open them.</span>
             </span>
           </label>
           <div id="spaceNote" class="note hidden"></div>
           <div class="actions">
-            <button class="btn" id="btnImportBack">Back</button>
-            <button class="btn primary" id="btnImportGo">Start import</button>
+            <button class="btn" id="btnImportBack" data-i18n="import.back">Back</button>
+            <button class="btn primary" id="btnImportGo" data-i18n="import.start">Start import</button>
           </div>
         </div>
         <div id="importRun" class="hidden">
-          <div class="progress-label"><span id="impPhase">Starting…</span><span id="impPct"></span></div>
+          <div class="progress-label"><span id="impPhase"></span><span id="impPct"></span></div>
           <div class="progress"><div id="impBar"></div></div>
           <div class="imp-stats">
-            <div><span class="k">Items</span><span id="impItems">–</span></div>
-            <div><span class="k">Attachments</span><span id="impAtts">–</span></div>
-            <div><span class="k">Speed</span><span id="impRate">–</span></div>
-            <div><span class="k">Time left</span><span id="impEta">–</span></div>
+            <div><span class="k" data-i18n="import.items">Items</span><span id="impItems">–</span></div>
+            <div><span class="k" data-i18n="import.attachments">Attachments</span><span id="impAtts">–</span></div>
+            <div><span class="k" data-i18n="import.speed">Speed</span><span id="impRate">–</span></div>
+            <div><span class="k" data-i18n="import.timeLeft">Time left</span><span id="impEta">–</span></div>
           </div>
           <div class="muted small" id="impFolder"></div>
           <div id="impResult" class="note hidden"></div>
           <div class="actions">
-            <button class="btn" id="btnImportCancel">Stop import</button>
-            <button class="btn primary hidden" id="btnImportOpen">Open mailbox</button>
+            <button class="btn hidden" id="btnImportFailBack" data-i18n="import.back">Back</button>
+            <button class="btn" id="btnImportCancel"></button>
+            <button class="btn primary hidden" id="btnImportOpen" data-i18n="import.openMailbox">Open mailbox</button>
           </div>
         </div>
       </div>
@@ -86,25 +90,29 @@
     <div id="app" class="screen hidden">
       <aside class="sidebar">
         <div class="side-head">
-          <div class="db-name" id="dbName">Mailbox</div>
+          <div class="db-name" id="dbName"></div>
           <div class="muted small" id="dbSub"></div>
         </div>
         <nav class="nav">
           <button data-view="mail" class="active">
-            <svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z M4 7l8 6 8-6" /></svg>Mail
+            <svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z M4 7l8 6 8-6" /></svg><span data-i18n="nav.mail">Mail</span>
           </button>
           <button data-view="attachments">
-            <svg viewBox="0 0 24 24"><path d="M16.5 6.5 8.4 14.6a2 2 0 0 0 2.8 2.8l8.1-8.1a4 4 0 0 0-5.6-5.6L5.6 11.8a6 6 0 0 0 8.5 8.5l6.4-6.4" /></svg>Attachments
+            <svg viewBox="0 0 24 24"><path d="M16.5 6.5 8.4 14.6a2 2 0 0 0 2.8 2.8l8.1-8.1a4 4 0 0 0-5.6-5.6L5.6 11.8a6 6 0 0 0 8.5 8.5l6.4-6.4" /></svg><span data-i18n="nav.attachments">Attachments</span>
           </button>
           <button data-view="insights">
-            <svg viewBox="0 0 24 24"><path d="M5 20V10 M12 20V4 M19 20v-7" /></svg>Insights
+            <svg viewBox="0 0 24 24"><path d="M5 20V10 M12 20V4 M19 20v-7" /></svg><span data-i18n="nav.insights">Insights</span>
           </button>
         </nav>
-        <div class="tree-head">Folders</div>
+        <div class="tree-head" data-i18n="side.folders">Folders</div>
         <div class="tree" id="tree"></div>
         <div class="side-foot">
-          <button class="link" id="btnReveal">Show database file</button>
-          <button class="link" id="btnClose">Close</button>
+          <button class="link" id="btnReveal" data-i18n="side.reveal">Show database file</button>
+          <button class="link" id="btnClose" data-i18n="side.close">Close</button>
+          <span class="grow"></span>
+          <button class="link icon-link" id="btnSettings" data-i18n-title="settings.button" data-i18n-aria="settings.button" title="Settings" aria-label="Settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></svg>
+          </button>
         </div>
       </aside>
 
@@ -113,39 +121,39 @@
         <div class="toolbar">
           <div class="search">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
-            <input id="q" type="search" placeholder="Search all mail   (try: from:alice invoice has:attachment after:2020-01-01)" autocomplete="off" spellcheck="false" />
-            <button class="help-btn" id="btnHelp" title="Search tips">?</button>
+            <input id="q" type="search" data-i18n-placeholder="search.placeholder" autocomplete="off" spellcheck="false" />
+            <button class="help-btn" id="btnHelp" data-i18n-title="search.tips">?</button>
           </div>
-          <label class="scope"><input type="checkbox" id="scopeFolder" /> This folder only</label>
+          <label class="scope"><input type="checkbox" id="scopeFolder" /> <span data-i18n="search.thisFolder">This folder only</span></label>
           <select id="sort">
-            <option value="date_desc">Newest first</option>
-            <option value="date_asc">Oldest first</option>
-            <option value="relevance">Best match</option>
-            <option value="sender">Sender</option>
-            <option value="subject">Subject</option>
-            <option value="size">Largest</option>
+            <option value="date_desc" data-i18n="sort.newest">Newest first</option>
+            <option value="date_asc" data-i18n="sort.oldest">Oldest first</option>
+            <option value="relevance" data-i18n="sort.relevance">Best match</option>
+            <option value="sender" data-i18n="sort.sender">Sender</option>
+            <option value="subject" data-i18n="sort.subject">Subject</option>
+            <option value="size" data-i18n="sort.largest">Largest</option>
           </select>
         </div>
         <div id="helpPop" class="help-pop hidden">
           <table>
-            <tr><td><code>budget report</code></td><td>both words, anywhere (prefix match)</td></tr>
-            <tr><td><code>"quarterly budget"</code></td><td>exact phrase</td></tr>
-            <tr><td><code>gas OR power</code></td><td>either word</td></tr>
-            <tr><td><code>-newsletter</code></td><td>exclude a word</td></tr>
-            <tr><td><code>from:alice</code> <code>to:bob</code></td><td>sender / recipients</td></tr>
-            <tr><td><code>subject:invoice</code> <code>body:refund</code></td><td>search one field</td></tr>
-            <tr><td><code>attachment:contract</code></td><td>attachment names and attached emails</td></tr>
-            <tr><td><code>has:attachment</code> <code>ext:pdf</code></td><td>with attachments / of a type</td></tr>
-            <tr><td><code>after:2021-01-01</code> <code>before:2021-07-01</code> <code>on:2021-03-15</code></td><td>date range</td></tr>
+            <tr><td><code>budget report</code></td><td data-i18n="help.both">both words, anywhere (prefix match)</td></tr>
+            <tr><td><code>"quarterly budget"</code></td><td data-i18n="help.phrase">exact phrase</td></tr>
+            <tr><td><code>gas OR power</code></td><td data-i18n="help.or">either word</td></tr>
+            <tr><td><code>-newsletter</code></td><td data-i18n="help.exclude">exclude a word</td></tr>
+            <tr><td><code>from:alice</code> <code>to:bob</code></td><td data-i18n="help.fromTo">sender / recipients</td></tr>
+            <tr><td><code>subject:invoice</code> <code>body:refund</code></td><td data-i18n="help.field">search one field</td></tr>
+            <tr><td><code>attachment:contract</code></td><td data-i18n="help.attachment">attachment names and attached emails</td></tr>
+            <tr><td><code>has:attachment</code> <code>ext:pdf</code></td><td data-i18n="help.has">with attachments / of a type</td></tr>
+            <tr><td><code>after:2021-01-01</code> <code>before:2021-07-01</code> <code>on:2021-03-15</code></td><td data-i18n="help.dates">date range</td></tr>
           </table>
         </div>
         <div class="split">
           <div class="list-pane">
-            <div class="list-head"><span id="listTitle">All mail</span><span class="muted" id="listCount"></span></div>
+            <div class="list-head"><span id="listTitle"></span><span class="muted" id="listCount"></span></div>
             <div class="list" id="list" tabindex="0"><div class="list-inner" id="listInner"></div></div>
           </div>
           <div class="reader" id="reader">
-            <div class="empty">Select a message to read it</div>
+            <div class="empty" data-i18n="reader.empty">Select a message to read it</div>
           </div>
         </div>
       </section>
@@ -155,31 +163,31 @@
         <div class="toolbar">
           <div class="search">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
-            <input id="aq" type="search" placeholder="Filter by file name" autocomplete="off" spellcheck="false" />
+            <input id="aq" type="search" data-i18n-placeholder="att.filter" autocomplete="off" spellcheck="false" />
           </div>
-          <select id="aext"><option value="">All types</option></select>
+          <select id="aext"><option value="" data-i18n="att.allTypes">All types</option></select>
           <select id="asort">
-            <option value="date_desc">Newest first</option>
-            <option value="date_asc">Oldest first</option>
-            <option value="size_desc">Largest first</option>
-            <option value="name">Name</option>
+            <option value="date_desc" data-i18n="sort.newest">Newest first</option>
+            <option value="date_asc" data-i18n="sort.oldest">Oldest first</option>
+            <option value="size_desc" data-i18n="att.sortLargest">Largest first</option>
+            <option value="name" data-i18n="att.sortName">Name</option>
           </select>
         </div>
         <div class="att-bar">
           <span id="attCount" class="muted"></span>
           <span class="grow"></span>
-          <label class="muted small">Organize
+          <label class="muted small"><span data-i18n="att.organize">Organize</span>
             <select id="alayout">
-              <option value="date+sender">by year/month and by sender</option>
-              <option value="date">by year/month</option>
-              <option value="sender">by sender</option>
-              <option value="flat">all in one folder</option>
+              <option value="date+sender" data-i18n="att.layout.both">by year/month and by sender</option>
+              <option value="date" data-i18n="att.layout.date">by year/month</option>
+              <option value="sender" data-i18n="att.layout.sender">by sender</option>
+              <option value="flat" data-i18n="att.layout.flat">all in one folder</option>
             </select>
           </label>
-          <label class="muted small" title="Identical files (same content) are saved once. Other places they appear get a link that uses no extra disk space."><input type="checkbox" id="adedupe" checked /> Save identical files once</label>
-          <label class="muted small" title="Logos and signature pictures shown inside the email body"><input type="checkbox" id="askipinline" checked /> Skip inline images</label>
-          <button class="btn" id="btnSaveSel" disabled>Save selected</button>
-          <button class="btn primary" id="btnSaveAll">Save all shown…</button>
+          <label class="muted small" data-i18n-title="att.dedupeTip"><input type="checkbox" id="adedupe" checked /> <span data-i18n="att.dedupe">Save identical files once</span></label>
+          <label class="muted small" data-i18n-title="att.skipInlineTip"><input type="checkbox" id="askipinline" checked /> <span data-i18n="att.skipInline">Skip inline images</span></label>
+          <button class="btn" id="btnSaveSel" disabled></button>
+          <button class="btn primary" id="btnSaveAll" data-i18n="att.saveAllShown">Save all shown…</button>
         </div>
         <div id="exportNote" class="note hidden"></div>
         <div class="att-table-wrap" id="attWrap">
@@ -187,17 +195,17 @@
             <thead>
               <tr>
                 <th class="c-chk"><input type="checkbox" id="attAll" /></th>
-                <th>Name</th>
-                <th class="c-size">Size</th>
-                <th>From</th>
-                <th>Message</th>
-                <th class="c-date">Date</th>
+                <th data-i18n="att.col.name">Name</th>
+                <th class="c-size" data-i18n="att.col.size">Size</th>
+                <th data-i18n="att.col.from">From</th>
+                <th data-i18n="att.col.message">Message</th>
+                <th class="c-date" data-i18n="att.col.date">Date</th>
                 <th class="c-act"></th>
               </tr>
             </thead>
             <tbody id="attBody"></tbody>
           </table>
-          <div class="more"><button class="btn hidden" id="btnAttMore">Load more</button></div>
+          <div class="more"><button class="btn hidden" id="btnAttMore"></button></div>
         </div>
       </section>
 
@@ -207,8 +215,35 @@
       </section>
     </div>
 
+    <!-- Settings -->
+    <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+      <div class="modal-card">
+        <h2 id="setTitle" data-i18n="settings.title">Settings</h2>
+        <div class="field">
+          <label id="lblTheme" data-i18n="settings.appearance">Appearance</label>
+          <div class="seg" role="group" aria-labelledby="lblTheme">
+            <button type="button" data-theme-opt="system" data-i18n="settings.system">System</button>
+            <button type="button" data-theme-opt="light" data-i18n="settings.light">Light</button>
+            <button type="button" data-theme-opt="dark" data-i18n="settings.dark">Dark</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="setLang" data-i18n="settings.language">Language</label>
+          <select id="setLang">
+            <option value="en" lang="en">English</option>
+            <option value="fr" lang="fr">Français</option>
+            <option value="es" lang="es">Español</option>
+          </select>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="btnSettingsClose" data-i18n="settings.close">Close</button>
+        </div>
+      </div>
+    </div>
+
     <div id="tooltip" class="tooltip hidden" role="tooltip"></div>
     <div id="toast" class="toast hidden"></div>
+    <script src="i18n.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

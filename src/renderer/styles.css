@@ -26,8 +26,9 @@
   --seq-4: #257de0;
   --seq-5: #1a5fb0;
 }
+/* Dark theme: follows the OS unless Settings forces light; Settings can also force dark. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     color-scheme: dark;
     --bg: #141414;
     --panel: #1c1c1c;
@@ -54,6 +55,33 @@
     --seq-4: #338ced;
     --seq-5: #7ab6f5;
   }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #141414;
+  --panel: #1c1c1c;
+  --panel-2: #202020;
+  --line: #2e2e2e;
+  --line-2: #262626;
+  --text: #efefef;
+  --text-2: #a8a8a8;
+  --text-3: #7c7c7c;
+  --accent: #338ced;
+  --accent-ink: #ffffff;
+  --accent-soft: #1d2a3a;
+  --sel: #1f2d3f;
+  --hit: #5a4a00;
+  --danger: #ef6b6b;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.3);
+  --surface-1: #1c1c1c;
+  --series-1: #338ced;
+  --grid: #2a2a2a;
+  --seq-0: #1f2833;
+  --seq-1: #1e3a5c;
+  --seq-2: #1f5590;
+  --seq-3: #2a70c4;
+  --seq-4: #338ced;
+  --seq-5: #7ab6f5;
 }
 
 * {
@@ -291,10 +319,14 @@ h2 {
   color: #6b3d00;
 }
 @media (prefers-color-scheme: dark) {
-  .note.warn {
+  :root:not([data-theme='light']) .note.warn {
     background: #3a2a10;
     color: #f2c27a;
   }
+}
+:root[data-theme='dark'] .note.warn {
+  background: #3a2a10;
+  color: #f2c27a;
 }
 .actions {
   display: flex;
@@ -470,7 +502,8 @@ h2 {
   border-top: 1px solid var(--line);
   padding: 10px 16px;
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
   font-size: 12px;
 }
 
@@ -1160,4 +1193,100 @@ table.data.files .msglink:hover {
 }
 .hbars .hb.zero {
   min-width: 0;
+}
+
+/* ---------- settings ---------- */
+.icon-btn,
+.icon-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.icon-btn svg,
+.icon-link svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon-link {
+  color: var(--text-2);
+  padding: 2px;
+}
+.icon-link:hover {
+  color: var(--accent);
+}
+.icon-btn {
+  padding: 7px;
+  border-radius: 9px;
+  color: var(--text-2);
+}
+#welcome {
+  position: relative;
+}
+.welcome-settings {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+}
+.modal-card {
+  width: 380px;
+  max-width: calc(100vw - 32px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 22px 24px 18px;
+}
+.modal-card h2 {
+  margin: 0 0 16px;
+  font-size: 17px;
+}
+.modal-card select {
+  width: 100%;
+}
+.modal-card .actions {
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+.seg {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.seg button {
+  flex: 1;
+  border: 0;
+  background: var(--panel);
+  padding: 7px 10px;
+  cursor: pointer;
+}
+.seg button + button {
+  border-left: 1px solid var(--line);
+}
+.seg button:hover {
+  background: var(--panel-2);
+}
+.seg button.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.seg button:focus-visible,
+.icon-btn:focus-visible,
+.icon-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

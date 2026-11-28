@@ -5,6 +5,7 @@ const fs = require('fs')
 const path = require('path')
 const Database = require('better-sqlite3')
 const P = require('./pst')
+const { t } = require('../renderer/i18n.js')
 
 /**
  * Turn the search box text into an FTS5 query plus SQL filters.
@@ -89,7 +90,7 @@ class Store {
     const ok = this.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='messages'").get()
     if (!ok) {
       this.db.close()
-      throw new Error('This file is not a PST Lens database.')
+      throw new Error(t('err.notDb'))
     }
     // Databases from older versions lack the sha256 column.
     const cols = this.db.prepare('PRAGMA table_info(attachments)').all().map((c) => c.name)
@@ -203,7 +204,7 @@ class Store {
   _pst() {
     if (this.pst) return this.pst
     const p = this.meta().pst_path
-    if (!p || !fs.existsSync(p)) throw new Error(`The original PST file is needed to read this attachment, but it was not found at:\n${p}`)
+    if (!p || !fs.existsSync(p)) throw new Error(t('err.pstMissing', { path: p }))
     this.pst = P.openPst(p)
     return this.pst
   }
@@ -220,11 +221,11 @@ class Store {
     const row = this.db.prepare('SELECT data FROM attachment_data WHERE attachment_id = ?').get(id)
     if (row && row.data) return row.data
     const a = this.attachmentInfo(id)
-    if (!a) throw new Error('Attachment not found')
+    if (!a) throw new Error(t('err.attNotFound'))
     const msg = P.loadMessage(this._pst(), a.descriptor_id)
     const att = msg.getAttachment(a.att_index)
     const rec = P.attachmentRecord(att, a.att_index, true)
-    if (!rec.data) throw new Error('Could not read the attachment from the PST file')
+    if (!rec.data) throw new Error(t('err.pstRead'))
     return rec.data
   }
 
