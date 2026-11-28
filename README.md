@@ -133,8 +133,15 @@ LIMIT 20;
 ## Tests
 
 ```bash
-npm test                                   # search parser and attachment export tests
+npm test                                   # search, translations, attachment export and database tests
 PST_TEST_FILE=/path/to/small.pst npm test  # plus an end-to-end import of your file
+```
+
+Benchmarks use a generated database of made-up mail (100,000 messages by default, about 1.2 GB, written to your system's temp folder):
+
+```bash
+node scripts/bench/make-bench-db.js        # build it
+node scripts/bench/bench.js                # time the main queries
 ```
 
 ## Tech stack

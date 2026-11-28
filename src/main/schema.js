@@ -79,9 +79,13 @@ CREATE TABLE IF NOT EXISTS attachment_data (
   data          BLOB
 );
 
+-- prefix='2 3': extra index entries for 2- and 3-letter word starts, so short prefix
+-- searches (typing "pr", "inv") don't scan every matching term. Databases imported before
+-- this have no prefix index; they keep working the same way, just without the speed-up.
 CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
   subject, sender, recipients, body, attachments,
-  tokenize = 'unicode61 remove_diacritics 2'
+  tokenize = 'unicode61 remove_diacritics 2',
+  prefix = '2 3'
 );
 `
 

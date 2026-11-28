@@ -85,8 +85,12 @@ class Store {
     this.dbPath = dbPath
     this.db = new Database(dbPath, { fileMustExist: true })
     this.db.pragma('journal_mode = WAL')
+    // Read-side tuning: 64 MB page cache, memory-mapped reads, temp tables (sorts) in memory.
     this.db.pragma('cache_size = -65536')
+    this.db.pragma('mmap_size = 268435456')
+    this.db.pragma('temp_store = MEMORY')
     this.pst = null
+    this._stmts = new Map()
     const ok = this.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='messages'").get()
     if (!ok) {
       this.db.close()
@@ -99,7 +103,22 @@ class Store {
     }
   }
 
+  /** Prepared statements are cached per SQL text. */
+  _st(sql) {
+    let st = this._stmts.get(sql)
+    if (!st) {
+      if (this._stmts.size > 300) this._stmts.clear()
+      st = this.db.prepare(sql)
+      this._stmts.set(sql, st)
+    }
+    return st
+  }
+
   close() {
+    try {
+      // Lets SQLite refresh query-planner statistics it found useful during this session.
+      this.db.pragma('optimize')
+    } catch {}
     try {
       this.db.close()
     } catch {}
@@ -146,7 +165,7 @@ class Store {
 
   countMessages(opts) {
     const f = this._filter(opts)
-    return this.db.prepare(`SELECT count(*) AS n FROM ${f.from} ${f.where}`).get(f.params).n
+    return this._st(`SELECT count(*) AS n FROM ${f.from} ${f.where}`).get(f.params).n
   }
 
   listMessages(opts) {
@@ -160,17 +179,33 @@ class Store {
       size: 'm.size DESC',
       relevance: f.fts ? 'bm25(messages_fts, 10.0, 5.0, 3.0, 1.0, 2.0)' : 'm.date DESC'
     }
-    const snippet = f.fts ? "snippet(messages_fts, 3, '\u0001', '\u0002', '…', 18)" : 'm.snippet'
-    return this.db
-      .prepare(
-        `SELECT m.id, m.folder_id, m.subject, m.sender_name, m.sender_email, m.display_to, m.date,
-                m.has_attachments, m.attachment_count, m.importance, m.is_read, m.message_class,
-                ${snippet} AS snippet
-         FROM ${f.from} ${f.where}
-         ORDER BY ${orders[sort] || orders.date_desc}
-         LIMIT @limit OFFSET @offset`
-      )
+    // Two steps: find this page's ids first, then load the rows (and, for searches, the
+    // highlighted snippets) for just those ids. snippet() is costly, and computing it inside
+    // the sorted query made SQLite build one for every match, not only the 100 shown.
+    const ids = this._st(`SELECT m.id FROM ${f.from} ${f.where} ORDER BY ${orders[sort] || orders.date_desc} LIMIT @limit OFFSET @offset`)
+      .pluck()
       .all({ ...f.params, limit, offset })
+    if (!ids.length) return []
+    const idsJson = JSON.stringify(ids)
+    const rows = this._st(
+      `SELECT m.id, m.folder_id, m.subject, m.sender_name, m.sender_email, m.display_to, m.date,
+              m.has_attachments, m.attachment_count, m.importance, m.is_read, m.message_class, m.snippet
+       FROM messages m WHERE m.id IN (SELECT value FROM json_each(@ids))`
+    ).all({ ids: idsJson })
+    const byId = new Map(rows.map((r) => [r.id, r]))
+    if (f.fts) {
+      // "+rowid" keeps this to one pass over the matches; a plain "rowid IN" made SQLite run
+      // the full-text match again for every id on the page.
+      const snips = this._st(
+        `SELECT rowid AS id, snippet(messages_fts, 3, '\u0001', '\u0002', '…', 18) AS snippet
+         FROM messages_fts WHERE messages_fts MATCH @fts AND +rowid IN (SELECT value FROM json_each(@ids))`
+      ).all({ fts: f.params.fts, ids: idsJson })
+      for (const sn of snips) {
+        const r = byId.get(sn.id)
+        if (r) r.snippet = sn.snippet
+      }
+    }
+    return ids.map((id) => byId.get(id)).filter(Boolean)
   }
 
   getMessage(id) {
@@ -300,6 +335,7 @@ class Store {
         await new Promise((r) => setImmediate(r))
       }
     }
+    if (done) this.clearStatsCache()
     return { done, total: ids.length }
   }
 
@@ -323,7 +359,63 @@ class Store {
       .all()
   }
 
+  /**
+   * Insights numbers take a while on big mailboxes, so they are kept in the meta table and
+   * reused on the next open. The key changes whenever the data they depend on changes:
+   * the import, message and attachment counts, how many attachments have fingerprints, and
+   * the time zone (months, weekdays and hours are counted in local time).
+   */
+  _dataVersion() {
+    const g = (sql) => this._st(sql).pluck().get()
+    const tz = (() => {
+      try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone
+      } catch {
+        return ''
+      }
+    })()
+    return [
+      STATS_CACHE_VERSION,
+      g("SELECT value FROM meta WHERE key = 'import_finished'") || '',
+      g('SELECT count(*) FROM messages'),
+      g('SELECT coalesce(max(id), 0) FROM messages'),
+      g('SELECT count(*) FROM attachments'),
+      g('SELECT count(*) FROM attachments WHERE sha256 IS NOT NULL'),
+      tz,
+      new Date().getTimezoneOffset()
+    ].join('|')
+  }
+  _cached(name, compute) {
+    const key = `cache:${name}`
+    const version = this._dataVersion()
+    try {
+      const row = this._st('SELECT value FROM meta WHERE key = ?').pluck().get(key)
+      if (row) {
+        const c = JSON.parse(row)
+        if (c.version === version) return c.value
+      }
+    } catch {}
+    const value = compute()
+    try {
+      this._st('INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)').run(key, JSON.stringify({ version, value }))
+    } catch {} // a read-only database just isn't cached
+    return value
+  }
+  clearStatsCache() {
+    try {
+      this.db.prepare("DELETE FROM meta WHERE key LIKE 'cache:%'").run()
+    } catch {}
+  }
+
   stats() {
+    return this._cached('stats', () => this._computeStats())
+  }
+
+  attachmentStats() {
+    return this._cached('attachmentStats', () => this._computeAttachmentStats())
+  }
+
+  _computeStats() {
     const db = this.db
     const totals = db
       .prepare(
@@ -378,10 +470,10 @@ class Store {
     const types = db
       .prepare(`SELECT extension AS ext, count(*) AS n, sum(size) AS bytes FROM attachments WHERE extension <> '' GROUP BY extension ORDER BY n DESC LIMIT 12`)
       .all()
-    return { totals, attachments: att, perMonth, topSenders, topRecipients, heat, folders, types, att: this.attachmentStats() }
+    return { totals, attachments: att, perMonth, topSenders, topRecipients, heat, folders, types, att: this._computeAttachmentStats() }
   }
 
-  attachmentStats() {
+  _computeAttachmentStats() {
     const db = this.db
     // Skip inline images (logos, signatures) where noted, they swamp counts but not sizes.
     const byYear = db
@@ -444,6 +536,9 @@ class Store {
     return { byYear, sizeBuckets, typesBySize, sendersBySize, largest, oldest, duplicates: dup, hashed, topDuplicates, inline }
   }
 }
+
+// Bump when the shape of stats() or attachmentStats() changes, so old cached copies are ignored.
+const STATS_CACHE_VERSION = 1
 
 const EXPORT_COLS = 'a.id, a.filename, a.extension, a.mime_type, a.size, a.content_id, a.sha256, m.date, m.sender_email, m.sender_name, m.subject'
 
