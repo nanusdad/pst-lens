@@ -159,7 +159,7 @@ handle('pick-db-save', async (defaultPath) => {
 
 handle('pick-db-open', async () => {
   const r = await dialog.showOpenDialog(win, {
-    title: 'Open a pst2db database',
+    title: 'Open a PST Lens database',
     properties: ['openFile'],
     filters: [{ name: 'SQLite database', extensions: ['sqlite', 'db', 'sqlite3'] }]
   })

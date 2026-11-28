@@ -6,6 +6,14 @@
   "main": "src/main/main.js",
   "author": "AJ",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nanusdad/pst-lens.git"
+  },
+  "homepage": "https://github.com/nanusdad/pst-lens#readme",
+  "bugs": {
+    "url": "https://github.com/nanusdad/pst-lens/issues"
+  },
   "private": true,
   "scripts": {
     "start": "electron .",

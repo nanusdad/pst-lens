@@ -53,7 +53,7 @@ Everything runs on your computer. PST Lens makes no network connections of its o
 
 ## Download and install
 
-Download from the [Releases](https://github.com/nanusdad/pst2db/releases) page:
+Download from the [Releases](https://github.com/nanusdad/pst-lens/releases) page:
 
 | System | File |
 |---|---|

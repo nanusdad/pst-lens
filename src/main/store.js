@@ -89,7 +89,7 @@ class Store {
     const ok = this.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='messages'").get()
     if (!ok) {
       this.db.close()
-      throw new Error('This file is not a pst2db database.')
+      throw new Error('This file is not a PST Lens database.')
     }
     // Databases from older versions lack the sha256 column.
     const cols = this.db.prepare('PRAGMA table_info(attachments)').all().map((c) => c.name)
