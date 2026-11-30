@@ -154,6 +154,10 @@ Electron · [pst-extractor](https://www.npmjs.com/package/pst-extractor) (pure-J
 - It sends no telemetry, has no accounts, and does not upload anything.
 - The database contains your mail. Treat it with the same care as the PST.
 
+## Support
+
+PST Lens is free and open source. If it saves you time, you can support its development on [GitHub Sponsors](https://github.com/sponsors/nanusdad) or [Ko-fi](https://ko-fi.com/ajzech). Thank you!
+
 ## Trademarks
 
 Microsoft Outlook is a trademark of Microsoft Corporation. PST Lens is not affiliated with or endorsed by Microsoft.
