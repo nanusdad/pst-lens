@@ -62,10 +62,10 @@ Download from the [Releases](https://github.com/nanusdad/pst-lens/releases) page
 
 | System | File |
 |---|---|
-| Mac with Apple Silicon | `PST Lens-<version>-arm64.dmg` |
-| Mac with Intel | `PST Lens-<version>.dmg` |
-| Windows, installer | `PST Lens Setup <version>.exe` |
-| Windows, portable (no install) | `PST Lens <version>.exe` |
+| Mac with Apple Silicon | `PST.Lens-<version>-arm64.dmg` |
+| Mac with Intel | `PST.Lens-<version>.dmg` |
+| Windows, installer | `PST.Lens.Setup.<version>.exe` |
+| Windows, portable (no install) | `PST.Lens.<version>.exe` |
 
 The builds are not code-signed yet, so the first launch shows a warning:
 
