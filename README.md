@@ -2,6 +2,10 @@
 
 Open an Outlook `.pst` archive on your own computer, then browse it like a mail client, search all of it, see where the space goes, and export the attachments in an organized way.
 
+![PST Lens showing a mailbox: folder tree, message list and reading pane](docs/screenshots/mail.png)
+
+<sub>Screenshots use a made-up demo mailbox (`scripts/screenshots/`); no real mail.</sub>
+
 > **Important**
 > PST Lens works on **archived Outlook data files** (`.pst` exports and archives), not on a live mailbox or inbox. It never connects to a mail server. It reads the file you choose and never modifies it. It is built and tested for PST files; OST support is experimental.
 
@@ -43,10 +47,16 @@ Full-text search (SQLite FTS5) across subject, sender, recipients, body, attachm
 - **Inline images** such as logos and signature pictures are skipped by default.
 - Exporting again into the same folder only adds new files. `attachments-index.csv` lists every attachment with its date, sender, subject, saved location and fingerprint.
 
+![The attachment list with export options](docs/screenshots/attachments.png)
+
 ### Insights
 - Messages per month, top senders and recipients, a weekday × hour heatmap, largest folders and attachment types. Charts are clickable and jump to the matching mail.
 - An **Attachments** section: storage by year, files by size range, types by total size, senders by total attachment size, the largest and oldest attachments, and duplicate files. **Find duplicate attachments** fingerprints every file and shows how much space repeated copies take.
 - The summary cards are clickable and open the attachment list. Most charts can also be shown as a table.
+
+| | |
+|---|---|
+| ![Insights: messages per month, top senders and recipients](docs/screenshots/insights.png) | ![Insights in dark mode: activity heatmap, attachment types, largest folders and attachment storage](docs/screenshots/insights-dark.png) |
 
 ### Settings
 - **Appearance:** System, Light or Dark. System follows your computer's setting.
@@ -71,6 +81,20 @@ The builds are not code-signed yet, so the first launch shows a warning:
 
 - **macOS:** open the .dmg and drag PST Lens to Applications. The first time, right-click (or Control-click) PST Lens in Applications and choose **Open**, then **Open** again. If macOS still refuses, go to **System Settings → Privacy & Security** and click **Open Anyway**.
 - **Windows:** if SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**.
+
+### Why the warning, and how to check your download
+
+Code-signing certificates cost money every year, and this is a free side project, so the builds aren't signed yet. The warning means "this app isn't from an identified developer". It doesn't mean anything was found wrong with the app. If you'd rather not take the build on trust:
+
+- **Check the checksum.** Each release includes `SHA256SUMS.txt`. Compare it with your download:
+  ```bash
+  shasum -a 256 PST.Lens-0.1.0-arm64.dmg          # macOS
+  certutil -hashfile "PST.Lens.Setup.0.1.0.exe" SHA256   # Windows
+  ```
+- **Build it yourself.** The full source is here, and `npm run dist:mac` or `npm run dist:win` builds the installers on your own machine (see [Build from source](#build-from-source)).
+- **Watch the network.** PST Lens makes no network connections of its own, which you can confirm with Little Snitch, LuLu or Windows Firewall.
+
+If PST Lens is useful to you, [sponsoring](#support) helps toward the cost of signed builds.
 
 ## How to use it
 
